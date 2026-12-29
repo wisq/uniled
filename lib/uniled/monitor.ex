@@ -1,5 +1,6 @@
 defmodule UniLED.Monitor do
   use GenServer
+  require Logger
 
   alias UniLED.API.Clients, as: ClientAPI
 
@@ -17,12 +18,18 @@ defmodule UniLED.Monitor do
 
   @impl true
   def handle_info(:refresh, state) do
-    PubSub.publish(
-      :wifi_clients,
-      {:wifi_clients_by_mac, ClientAPI.count_by_mac()}
-    )
+    counts = ClientAPI.count_by_mac()
+    Logger.debug(summary(counts))
+    PubSub.publish(:wifi_clients, {:wifi_clients_by_mac, counts})
 
     Process.send_after(self(), :refresh, @delay)
     {:noreply, state}
+  end
+
+  defp summary(by_mac) do
+    total = by_mac |> Map.values() |> Enum.sum()
+    count = by_mac |> Enum.count()
+
+    "Found #{total} clients across #{count} APs."
   end
 end
