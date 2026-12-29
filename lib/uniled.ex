@@ -1,18 +1,22 @@
-defmodule Uniled do
-  @moduledoc """
-  Documentation for `Uniled`.
-  """
+defmodule UniLED do
+  use Application
 
-  @doc """
-  Hello world.
+  alias UniLED.API.Device
 
-  ## Examples
+  def start(_type, _args) do
+    children =
+      [
+        PubSub,
+        UniLED.Monitor
+      ] ++ device_children()
 
-      iex> Uniled.hello()
-      :world
+    opts = [strategy: :one_for_one, name: UniLED.Supervisor]
+    Supervisor.start_link(children, opts)
+  end
 
-  """
-  def hello do
-    :world
+  def device_children do
+    Device.get_all()
+    |> Enum.filter(&(&1.type == "uap"))
+    |> Enum.map(&UniLED.Toggle.child_spec/1)
   end
 end
