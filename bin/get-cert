@@ -1,0 +1,16 @@
+#!/bin/sh
+
+final="priv/server.pem"
+temp="$final.new"
+
+mkdir -vp priv
+openssl s_client -showcerts -connect "$@" < /dev/null \
+	| openssl x509 -outform PEM \
+	> "$temp"
+
+if grep -q 'BEGIN CERTIFICATE' priv/server.pem.new; then
+	mv -vf "$temp" "$final"
+else
+	echo "No server certificate found.\nCheck file contents for error: $temp" 1>&2
+	exit 1
+fi
